@@ -12,7 +12,7 @@ ADR-0004 makes the YAML scenario the contract between the UI, CLI, CI and engine
 - **Variables are declared.** `${name}` may only refer to a key under `variables:` or to a value extracted by an *earlier* step. A reference to anything else fails validation, so a broken correlation is caught before load is generated.
 - **Durations** are one positive integer plus one unit: `ms`, `s`, `m` or `h`. `1m30s` and `1.5m` are rejected so each duration has one spelling.
 - **Thresholds** are `metric` or `metric{tag:value,...}` mapped to expressions `<aggregation> <op> <value>`. Metrics are a closed set, aggregations must suit the metric (`rate` only for `http_req_failed`, percentiles only for durations), and duration values are normalised to milliseconds (a bare number means ms).
-- **Validation reports every problem** with a field path and, for files, a line number.
+- **Validation reports problems with a field path and, for files, a line number.** Field-level errors are all reported together; the cross-field checks (workload rules, step references, threshold expressions) stop at the first problem they find, and only run once the fields themselves are valid.
 
 ## Alternatives considered
 - *Ignore unknown keys* (more forward-compatible): rejected, because the safety cost outweighs the compatibility gain at this stage. We can relax it with a schema version later.

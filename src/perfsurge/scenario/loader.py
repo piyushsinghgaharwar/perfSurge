@@ -55,7 +55,7 @@ def _line_of(root: yaml.Node | None, loc: tuple[int | str, ...]) -> int | None:
 
 
 def load_scenario(text: str) -> Scenario:
-    """Parse and validate. Raises ScenarioError carrying every problem found."""
+    """Parse and validate. Raises ScenarioError carrying the problems found (see ADR-0006)."""
     try:
         root = yaml.compose(text)
         data: Any = yaml.safe_load(text)

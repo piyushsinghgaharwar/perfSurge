@@ -71,6 +71,8 @@ def parse_threshold(key: str, expression: str) -> Threshold:
             name, sep, tag_value = (part.strip() for part in pair.partition(":"))
             if not sep or not name or not tag_value:
                 raise ValueError(f"invalid tag {pair.strip()!r} in {key!r}: expected name:value")
+            if any(name == seen for seen, _ in tags):
+                raise ValueError(f"duplicate tag {name!r} in {key!r}: it could never match")
             tags.append((name, tag_value))
 
     expr_match = _EXPR.fullmatch(expression.strip())

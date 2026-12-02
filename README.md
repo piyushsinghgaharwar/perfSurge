@@ -98,7 +98,7 @@ perfsurge validate examples/scenarios/checkout.yaml
 # OK: checkout-journey (2 steps, ramping-arrival-rate)
 ```
 
-Errors carry the file, line and field path, e.g. `bad.yaml:20: steps[1].request.path: path must start with /`.
+Errors carry the file, line and field path, e.g. `bad.yaml:20: steps[1].request.path: path must start with `/` (it is joined to `target`)`.
 Exit codes: `0` valid, `1` invalid scenario, `2` file unreadable.
 
 ## The Playbook

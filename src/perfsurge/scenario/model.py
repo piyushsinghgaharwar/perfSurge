@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from typing import Annotated, Any, Literal, Self
+from urllib.parse import urlsplit
 
 from pydantic import (
     BaseModel,
@@ -160,7 +161,7 @@ def _strings(value: Any) -> list[str]:
     if isinstance(value, str):
         return [value]
     if isinstance(value, dict):
-        return [s for v in value.values() for s in _strings(v)]
+        return [s for k, v in value.items() for s in (*_strings(k), *_strings(v))]
     if isinstance(value, list):
         return [s for v in value for s in _strings(v)]
     return []
@@ -177,8 +178,18 @@ class Scenario(_Model):
     @field_validator("target")
     @classmethod
     def _target(cls, v: str) -> str:
-        if not re.fullmatch(r"https?://[^/\s]+(/\S*)?", v):
-            raise ValueError("target must be an http:// or https:// URL")
+        message = "target must be an http:// or https:// URL with a host"
+        try:
+            parts = urlsplit(v)
+            _ = parts.port  # raises ValueError on a malformed port
+        except ValueError:
+            raise ValueError(message) from None
+        if parts.scheme not in ("http", "https") or not parts.hostname or re.search(r"\s", v):
+            raise ValueError(message)
+        if parts.query or parts.fragment:
+            raise ValueError("target must not contain a query or fragment")
+        if parts.path.endswith("/"):
+            raise ValueError("target must not end with `/` (step paths start with `/`)")
         return v
 
     @field_validator("variables")
@@ -209,7 +220,7 @@ class Scenario(_Model):
                 raise ValueError(f"{where}: duplicate step name")
             seen_names.add(step.name)
             req = step.request
-            text = [req.path, *req.headers.values(), *_strings(req.json_body)]
+            text = [req.path, *req.headers, *req.headers.values(), *_strings(req.json_body)]
             for ref in (m[1] for s in text for m in _VAR_REF.finditer(s)):
                 if ref not in known:
                     raise ValueError(

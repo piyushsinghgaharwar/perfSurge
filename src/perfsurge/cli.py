@@ -30,8 +30,11 @@ def build_parser() -> argparse.ArgumentParser:
 def _validate(path: Path) -> int:
     try:
         scenario = load_scenario_file(path)
-    except OSError as exc:
-        print(f"perfsurge: cannot read {path}: {exc.strerror}", file=sys.stderr)
+    except (OSError, UnicodeDecodeError) as exc:
+        reason = (
+            exc.strerror if isinstance(exc, OSError) and exc.strerror else "not valid UTF-8 text"
+        )
+        print(f"perfsurge: cannot read {path}: {reason}", file=sys.stderr)
         return 2
     except ScenarioError as exc:
         for problem in exc.problems:

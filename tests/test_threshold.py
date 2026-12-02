@@ -53,6 +53,7 @@ def test_passes_respects_operator_and_boundary() -> None:
         ("nope", "p(95) < 1ms", "unknown metric"),
         ("http_req_duration{", "p(95) < 1ms", "invalid threshold key"),
         ("http_req_duration{endpoint}", "p(95) < 1ms", "expected name:value"),
+        ("http_req_duration{a:1,a:2}", "p(95) < 1ms", "duplicate tag"),
         ("http_req_duration{:x}", "p(95) < 1ms", "expected name:value"),
         ("http_req_duration", "p(95) = 1ms", "invalid threshold"),
         ("http_req_duration", "p(95) < ", "invalid threshold"),

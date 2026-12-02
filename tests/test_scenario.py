@@ -111,9 +111,36 @@ def test_workload_rules(workload: dict[str, Any], fragment: str) -> None:
     assert fragment in messages
 
 
-@pytest.mark.parametrize("target", ["localhost:8000", "ftp://x", "http://", "", "http://a b"])
+@pytest.mark.parametrize(
+    "target",
+    [
+        "localhost:8000",
+        "ftp://x",
+        "http://",
+        "",
+        "http://a b",
+        "http://:80",
+        "http://host:notaport",
+        "http://host/?x=1",
+        "http://host?x=1",
+        "http://host/api?x=1",
+        "http://host#frag",
+        "http://host/#frag",
+        "http://localhost:8000/",
+        "http://host/api/",
+    ],
+)
 def test_bad_target(target: str) -> None:
     assert errors_of(make(target=target))[0][0] == "target"
+
+
+@pytest.mark.parametrize(
+    "target", ["http://localhost:8000", "https://api.example.com", "http://10.0.0.1:9000/api/v1"]
+)
+def test_good_target(target: str) -> None:
+    import yaml
+
+    assert load_scenario(yaml.safe_dump(make(target=target))).target == target
 
 
 def test_steps_required_and_nonempty() -> None:
@@ -139,6 +166,16 @@ def test_undefined_variable_in_path_header_and_nested_json() -> None:
         {"path": "/x/${nope}"},
         {"path": "/x", "headers": {"H": "${nope}"}},
         {"path": "/x", "json": {"a": [{"b": "v-${nope}"}]}},
+    ):
+        ((_, msg),) = errors_of(make(steps=[{"name": "a", "request": request}]))
+        assert "`${nope}` is not defined" in msg
+
+
+def test_undefined_variable_in_json_keys_and_header_names() -> None:
+    for request in (
+        {"path": "/x", "json": {"${nope}": 1}},
+        {"path": "/x", "json": [{"k-${nope}": 1}]},
+        {"path": "/x", "headers": {"X-${nope}": "a"}},
     ):
         ((_, msg),) = errors_of(make(steps=[{"name": "a", "request": request}]))
         assert "`${nope}` is not defined" in msg
