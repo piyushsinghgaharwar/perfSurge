@@ -1,0 +1,21 @@
+name: checkout-journey
+target: http://localhost:8000
+variables:
+  user: alice
+workload:
+  template: load
+  stages:
+    - { duration: 2m, target: 50 }
+    - { duration: 10m, target: 50 }
+thresholds:
+  http_req_duration{endpoint:checkout}: ["p(95) < 300ms"]
+  http_req_failed: ["rate < 0.01"]
+steps:
+  - name: login
+    request: { method: POST, path: /auth/login, json: { username: "${user}", password: pw } }
+    extract:
+      token: { from: body, jsonpath: $.access_token }
+      csrf: { from: header, name: X-CSRF-Token }
+  - name: create cart
+    request: { method: POST, path: /carts, headers: { Authorization: "Bearer ${token}" } }
+    extract: { cart_id: { from: body, jsonpath: $.cart_id } }

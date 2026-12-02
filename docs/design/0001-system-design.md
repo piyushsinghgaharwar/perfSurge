@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Draft, living document |
 | **Author** | Piyush Gaharwar |
-| **Last updated** | 2026-11-30 |
+| **Last updated** | 2026-12-02 |
 
 ## 1. Problem
 
@@ -69,9 +69,10 @@ same internal model ([ADR-0004](../adr/0004-yaml-scenarios-with-python-dsl.md)).
 ```yaml
 name: checkout-journey
 target: http://localhost:8000
+variables: { user: alice }  # the only other names usable as ${...} are values extracted by earlier steps
 workload:
-  template: load            # smoke | load | stress | spike | soak | breakpoint
-  executor: ramping-arrival-rate
+  template: load            # smoke | load | stress | spike | soak | breakpoint (implies an executor)
+  executor: ramping-arrival-rate   # optional here; an explicit executor overrides the template's
   stages: [{ duration: 2m, target: 50 }, { duration: 10m, target: 50 }]
 thresholds:
   http_req_duration{endpoint:checkout}: ["p(95) < 300ms"]
@@ -86,6 +87,10 @@ steps:
     request: { method: POST, path: /carts, headers: { Authorization: "Bearer ${token}" } }
     extract: { cart_id: { from: body, jsonpath: $.cart_id } }
 ```
+
+The validation rules (strict keys, executor field requirements, variable scoping, duration and
+threshold syntax) are recorded in [ADR-0006](../adr/0006-scenario-model-rules.md). Check a file with
+`perfsurge validate scenario.yaml`; the implementation lives in `perfsurge.scenario`.
 
 ### 5.3 Metrics pipeline
 Each worker records into **per-second HDR histograms** keyed by (metric, tags). Every second, workers
