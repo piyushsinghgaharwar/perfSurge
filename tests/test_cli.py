@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from perfsurge import __version__
 from perfsurge.cli import main
+
+SCENARIO = Path(__file__).resolve().parent.parent / "examples" / "scenarios" / "checkout.yaml"
 
 
 def test_version(capsys: pytest.CaptureFixture[str]) -> None:
@@ -11,3 +15,29 @@ def test_version(capsys: pytest.CaptureFixture[str]) -> None:
         main(["--version"])
     assert exc.value.code == 0
     assert __version__ in capsys.readouterr().out
+
+
+def test_validate_ok(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+    assert main(["validate", str(SCENARIO)]) == 0
+    assert "OK: checkout-journey (2 steps, ramping-arrival-rate)" in capsys.readouterr().out
+
+
+def test_validate_reports_file_line_and_path(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    bad = tmp_path / "bad.yaml"
+    bad.write_text(SCENARIO.read_text().replace("path: /carts", "path: carts"))
+    assert main(["validate", str(bad)]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert f"{bad}:20: steps[1].request.path: path must start with `/`" in captured.err
+
+
+def test_validate_missing_file(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+    assert main(["validate", str(tmp_path / "nope.yaml")]) == 2
+    assert "cannot read" in capsys.readouterr().err
+
+
+def test_no_command_prints_help(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main([]) == 0
+    assert "validate" in capsys.readouterr().out

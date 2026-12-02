@@ -70,7 +70,7 @@ enforced by self-benchmarks in CI as the engine lands:
 | | Milestone | Outcome |
 |---|---|---|
 | ✅ | **M0: Foundations** | Design doc, ADRs, CI, demo target service, Playbook seed content |
-| ⏳ | **M1: Engine + CLI** | `perfsurge run scenario.yaml`: multi-process async engine, executors, checks, thresholds |
+| ⏳ | **M1: Engine + CLI** | `perfsurge run scenario.yaml`: multi-process async engine, executors, checks, thresholds. *Done so far: scenario model and `perfsurge validate`* |
 | | **M2: Metrics + reports** | HDR aggregation, HTML report, baseline comparison, published self-benchmarks vs Locust and k6 |
 | | **M3: Controller + UI v1** | Run from the browser: OpenAPI import, endpoint picker, templates, live charts |
 | | **M4: Correlation studio** | HAR/Postman import, auto-correlation suggestions, debug runner |
@@ -90,6 +90,16 @@ pip install -e ".[dev]"
 uvicorn examples.demo_target.app:app --port 8000   # open http://localhost:8000/docs
 pytest
 ```
+
+## Validate a scenario
+
+```bash
+perfsurge validate examples/scenarios/checkout.yaml
+# OK: checkout-journey (2 steps, ramping-arrival-rate)
+```
+
+Errors carry the file, line and field path, e.g. `bad.yaml:20: steps[1].request.path: path must start with /`.
+Exit codes: `0` valid, `1` invalid scenario, `2` file unreadable.
 
 ## The Playbook
 
