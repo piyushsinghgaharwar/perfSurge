@@ -238,3 +238,31 @@ def test_models_are_immutable() -> None:
     s = load_scenario(yaml.safe_dump(GOOD))
     with pytest.raises(Exception, match="frozen"):
         s.name = "other"  # type: ignore[misc]
+
+
+# --- `${var}` where nothing could ever resolve it ---------------------------------------------
+
+
+def test_references_in_target_variables_and_extractor_names_are_rejected() -> None:
+    assert any(
+        "not supported in target" in m for _, m in errors_of(make(target="http://${host}:8000"))
+    )
+    assert any(
+        "not supported in variable values" in m
+        for _, m in errors_of(make(variables={"a": "${undefined}"}))
+    )
+    step = {
+        "name": "a",
+        "request": {"path": "/"},
+        "extract": {"v": {"from": "header", "name": "X-${typo}"}},
+    }
+    assert any("not supported in extractor names" in m for _, m in errors_of(make(steps=[step])))
+
+
+def test_non_string_variable_values_are_still_fine() -> None:
+    import yaml
+
+    data = make(
+        variables={"user": "a", "n": 5, "f": 1.5, "b": True, "s": "plain $text {not a ref}"}
+    )
+    assert load_scenario(yaml.safe_dump(data)).variables["n"] == 5

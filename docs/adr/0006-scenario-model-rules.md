@@ -20,3 +20,9 @@ ADR-0004 makes the YAML scenario the contract between the UI, CLI, CI and engine
 
 ## Consequences
 Scenario files are stricter than most tools', which will occasionally frustrate users; the error messages must therefore be good. The metric set is closed, so adding a metric is a code change. Variable checking is static, so values created at runtime by Python hooks will need a declaration mechanism when hooks land.
+
+## Amendment · 2026-12-03
+Review of the first implementation tightened three rules, all in the same spirit (a mistake must fail validation, not run):
+- **Duplicate keys are errors**, reported at the second occurrence. YAML would otherwise keep the last one and silently drop, say, a whole `thresholds:` block. YAML merge keys (`<<: *base`) may still be overridden.
+- **`${...}` is only allowed in request paths, headers and bodies.** In `target`, `variables` values and extractor names nothing could resolve it, so it is rejected instead of being used literally.
+- **Self-referencing anchors and extreme nesting are reported as problems**, not crashes (request bodies are limited to 100 levels).

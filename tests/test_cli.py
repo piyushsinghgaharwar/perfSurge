@@ -56,3 +56,21 @@ def test_validate_non_utf8_is_exit_2_not_a_traceback(
 def test_validate_directory_is_exit_2(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
     assert main(["validate", str(tmp_path)]) == 2
     assert "cannot read" in capsys.readouterr().err
+
+
+def test_validate_cyclic_yaml_is_exit_1_not_a_traceback(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    bad = tmp_path / "cycle.yaml"
+    bad.write_text(SCENARIO.read_text().replace("path: /carts,", "path: /carts, json: &a [*a],"))
+    assert main(["validate", str(bad)]) == 1
+    assert "nested too deeply" in capsys.readouterr().err
+
+
+def test_validate_duplicate_key_is_exit_1_with_line(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    bad = tmp_path / "dup.yaml"
+    bad.write_text(SCENARIO.read_text() + "name: again\n")
+    assert main(["validate", str(bad)]) == 1
+    assert f"{bad}:{len(bad.read_text().splitlines())}" in capsys.readouterr().err
