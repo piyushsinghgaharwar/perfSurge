@@ -70,7 +70,7 @@ enforced by self-benchmarks in CI as the engine lands:
 | | Milestone | Outcome |
 |---|---|---|
 | ✅ | **M0: Foundations** | Design doc, ADRs, CI, demo target service, Playbook seed content |
-| ⏳ | **M1: Engine + CLI** | `perfsurge run scenario.yaml`: multi-process async engine, executors, checks, thresholds. *Done so far: scenario model and `perfsurge validate`* |
+| ⏳ | **M1: Engine + CLI** | `perfsurge run scenario.yaml`: multi-process async engine, executors, checks, thresholds. *Done so far: scenario model and `perfsurge validate`, HDR-style latency histogram, open-model arrival schedule* |
 | | **M2: Metrics + reports** | HDR aggregation, HTML report, baseline comparison, published self-benchmarks vs Locust and k6 |
 | | **M3: Controller + UI v1** | Run from the browser: OpenAPI import, endpoint picker, templates, live charts |
 | | **M4: Correlation studio** | HAR/Postman import, auto-correlation suggestions, debug runner |
