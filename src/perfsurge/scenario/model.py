@@ -113,6 +113,13 @@ class Extractor(_Model):
     jsonpath: str | None = None
     name: str | None = None
 
+    @field_validator("name")
+    @classmethod
+    def _name(cls, v: str | None) -> str | None:
+        if v is not None:
+            _reject_reference(v, "extractor names")
+        return v
+
     @model_validator(mode="after")
     def _check(self) -> Self:
         if self.source == "body":
@@ -156,15 +163,30 @@ class Step(_Model):
         return v
 
 
-def _strings(value: Any) -> list[str]:
-    """Every string inside a JSON-like value (so `${var}` is found in nested bodies)."""
+_MAX_BODY_DEPTH = 100
+
+
+def _strings(value: Any, depth: int = 0) -> list[str]:
+    """Every string inside a JSON-like value (so `${var}` is found in nested bodies).
+
+    The depth limit also catches YAML anchors that refer to themselves (`&a [*a]`).
+    """
+    if depth > _MAX_BODY_DEPTH:
+        raise ValueError("request body is nested too deeply (or contains a cycle)")
     if isinstance(value, str):
         return [value]
     if isinstance(value, dict):
-        return [s for k, v in value.items() for s in (*_strings(k), *_strings(v))]
+        return [s for k, v in value.items() for s in (*_strings(k), *_strings(v, depth + 1))]
     if isinstance(value, list):
-        return [s for v in value for s in _strings(v)]
+        return [s for v in value for s in _strings(v, depth + 1)]
     return []
+
+
+def _reject_reference(value: str, where: str) -> None:
+    # `${var}` is only expanded in request paths, headers and bodies. Anywhere else it would be
+    # sent or used literally, which is exactly the silent failure validation exists to prevent.
+    if "${" in value:
+        raise ValueError(f"`${{...}}` references are not supported in {where}")
 
 
 class Scenario(_Model):
@@ -178,6 +200,7 @@ class Scenario(_Model):
     @field_validator("target")
     @classmethod
     def _target(cls, v: str) -> str:
+        _reject_reference(v, "target")
         message = "target must be an http:// or https:// URL with a host"
         try:
             parts = urlsplit(v)
@@ -195,9 +218,11 @@ class Scenario(_Model):
     @field_validator("variables")
     @classmethod
     def _variable_names(cls, v: dict[str, Any]) -> dict[str, Any]:
-        for key in v:
+        for key, value in v.items():
             if not _VAR_NAME.fullmatch(key):
                 raise ValueError(f"invalid variable name {key!r}")
+            if isinstance(value, str):
+                _reject_reference(value, f"variable values ({key!r})")
         return v
 
     @field_validator("thresholds")

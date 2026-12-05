@@ -60,6 +60,9 @@ UI (React)  ──REST/WS──▶  Controller (FastAPI)  ◀──gRPC stream�
 - **Open model by default for rate-based tests.** Latency is measured from the *scheduled* start
   time, not the actual start, so a stalled system produces the large latencies it really causes
   ([ADR-0003](../adr/0003-hdr-histograms-and-open-model.md)).
+- The arrival schedule (`perfsurge.engine.arrival_times`) and the latency histogram
+  (`perfsurge.metrics.LatencyHistogram`) are pure, dependency-free building blocks; see
+  [ADR-0007](../adr/0007-in-house-histogram-and-arrival-schedule.md).
 - **Protocols** behind a `Protocol` interface: HTTP/1.1 (aiohttp) first, then HTTP/2, WebSocket, gRPC.
 
 ### 5.2 Scenario model
