@@ -63,6 +63,9 @@ UI (React)  ──REST/WS──▶  Controller (FastAPI)  ◀──gRPC stream�
 - The arrival schedule (`perfsurge.engine.arrival_times`) and the latency histogram
   (`perfsurge.metrics.LatencyHistogram`) are pure, dependency-free building blocks; see
   [ADR-0007](../adr/0007-in-house-histogram-and-arrival-schedule.md).
+- `perfsurge.engine.run_open_loop` runs work on that schedule, drops (never queues) at the
+  in-flight cap, and records latency and start lag from the scheduled time
+  ([ADR-0008](../adr/0008-open-loop-dispatcher.md)).
 - **Protocols** behind a `Protocol` interface: HTTP/1.1 (aiohttp) first, then HTTP/2, WebSocket, gRPC.
 
 ### 5.2 Scenario model
