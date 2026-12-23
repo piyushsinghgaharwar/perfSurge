@@ -69,6 +69,7 @@ def test_rejects_unsupported(expr: str, fragment: str) -> None:
         ("$.items[3]", DOC, r"no index \[3\]"),
         ("$.items[-4]", DOC, r"no index \[-4\]"),
         ("$.access_token.x", DOC, "no key 'x'"),  # key on a string
+        ("$.access_token.t0", DOC, "no key 't0'"),  # ...even if the string contains the key
         ("$.items.sku", DOC, "no key 'sku'"),  # key on a list
         ("$[0]", {"0": 1}, r"no index \[0\]"),  # index on a dict
         ("$.flag[0]", DOC, r"no index \[0\]"),  # index on a bool (bool is an int subclass)

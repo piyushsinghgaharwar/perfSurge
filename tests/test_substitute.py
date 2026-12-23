@@ -44,6 +44,8 @@ def test_json_whole_string_reference_keeps_the_type() -> None:
 
 def test_json_embedded_reference_becomes_text() -> None:
     assert substitute_json({"label": "item-${n}"}, VARS) == {"label": "item-5"}
+    # A reference at the start of a longer string is embedded too, not "whole".
+    assert substitute_json(["${n}-suffix", "${n}${n}"], VARS) == ["5-suffix", "55"]
 
 
 def test_json_recurses_through_lists_dicts_and_keys() -> None:

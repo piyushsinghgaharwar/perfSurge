@@ -28,7 +28,7 @@ def compile_jsonpath(expression: str) -> Path:
                 f"unsupported jsonpath {expression!r} at position {pos}: "
                 "only `.name` and `[index]` segments are supported"
             )
-        segments.append(match[1] if match[1] is not None else int(match[2]))
+        segments.append(match[1] or int(match[2]))
         pos = match.end()
     return tuple(segments)
 

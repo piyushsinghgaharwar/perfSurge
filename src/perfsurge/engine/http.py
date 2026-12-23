@@ -92,12 +92,12 @@ class Journey:
             raise StepFailed(step.name, f"HTTP {resp.status}")
 
         document: Any = None
+        if any(ex.source == "body" for ex in step.extract.values()):
+            try:
+                document = json.loads(payload)
+            except ValueError:
+                raise StepFailed(step.name, "extract: body is not JSON") from None
         for name, ex in step.extract.items():
-            if ex.source == "body" and document is None:
-                try:
-                    document = json.loads(payload)
-                except ValueError:
-                    raise StepFailed(step.name, f"extract {name}: body is not JSON") from None
             variables[name] = self._extract(step.name, name, ex, resp, document)
 
     def _extract(

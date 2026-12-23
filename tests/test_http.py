@@ -119,6 +119,7 @@ def test_extracted_values_flow_into_later_steps_with_types_intact() -> None:
             "method": "POST",
             "path": "/echo/items/${first_id}",
             "headers": {
+                "X-For-${csrf}": "1",
                 "Authorization": "Bearer ${token}",
                 "X-Csrf": "${csrf}",
                 "Cookie": "sid=${sid}",
@@ -133,6 +134,7 @@ def test_extracted_values_flow_into_later_steps_with_types_intact() -> None:
     assert got["headers"]["Authorization"] == "Bearer t-1"
     assert got["headers"]["X-Csrf"] == "c-1"
     assert got["headers"]["Cookie"] == "sid=s-1"
+    assert got["headers"]["X-For-c-1"] == "1"  # header names are substituted too
     assert got["body"] == {"id": 7, "label": "id-7"}  # int stays int; embedded becomes text
 
 
@@ -184,11 +186,13 @@ def test_timeout_is_a_failure_with_its_own_reason() -> None:
 
 
 def test_connection_error_is_a_failure_with_its_type_as_reason() -> None:
-    _, outcomes = run(
+    metrics, outcomes = run(
         [{"name": "down", "request": {"path": "/x"}}],
         target="http://127.0.0.1:1",  # nothing listens on port 1
     )
     assert str(outcomes[0]).startswith("down: Client")  # e.g. ClientConnectorError
+    (s,) = metrics.matching(())
+    assert (s.total, s.failed, s.durations_us.count) == (1, 1, 0)
 
 
 @pytest.mark.parametrize(
@@ -198,7 +202,7 @@ def test_connection_error_is_a_failure_with_its_type_as_reason() -> None:
         ({"from": "body", "jsonpath": "$.items[5].id"}, "/login", "extract v: no index [5]"),
         ({"from": "header", "name": "X-Missing"}, "/login", "extract v: no header 'X-Missing'"),
         ({"from": "cookie", "name": "nope"}, "/login", "extract v: no cookie 'nope'"),
-        ({"from": "body", "jsonpath": "$.a"}, "/text", "extract v: body is not JSON"),
+        ({"from": "body", "jsonpath": "$.a"}, "/text", "extract: body is not JSON"),
     ],
 )
 def test_failed_extraction_stops_the_iteration_but_the_request_counts_as_ok(
