@@ -70,7 +70,7 @@ enforced by self-benchmarks in CI as the engine lands:
 | | Milestone | Outcome |
 |---|---|---|
 | ✅ | **M0: Foundations** | Design doc, ADRs, CI, demo target service, Playbook seed content |
-| ⏳ | **M1: Engine + CLI** | `perfsurge run scenario.yaml`: multi-process async engine, executors, checks, thresholds. *Done so far: scenario model and `perfsurge validate`, HDR-style latency histogram, open-model arrival schedule and dispatcher* |
+| ⏳ | **M1: Engine + CLI** | `perfsurge run scenario.yaml`: multi-process async engine, executors, checks, thresholds. *Done so far: scenario model and `perfsurge validate`, HDR-style latency histogram, open-model arrival schedule and dispatcher, HTTP step runner and single-process `perfsurge run`* |
 | | **M2: Metrics + reports** | HDR aggregation, HTML report, baseline comparison, published self-benchmarks vs Locust and k6 |
 | | **M3: Controller + UI v1** | Run from the browser: OpenAPI import, endpoint picker, templates, live charts |
 | | **M4: Correlation studio** | HAR/Postman import, auto-correlation suggestions, debug runner |
@@ -90,6 +90,21 @@ pip install -e ".[dev]"
 uvicorn examples.demo_target.app:app --port 8000   # open http://localhost:8000/docs
 pytest
 ```
+
+## Run a scenario
+
+Start the demo target, then run the full correlated purchase journey (login → search → cart →
+checkout → order) against it:
+
+```bash
+uvicorn examples.demo_target.app:app --port 8000 &
+perfsurge run examples/scenarios/smoke.yaml
+```
+
+The summary shows iterations, per-step latency, failures by reason and every threshold with its
+observed value. Exit codes: `0` passed · `1` invalid scenario · `2` cannot run · `3` thresholds
+failed or the measurement is invalid. See [ADR-0009](docs/adr/0009-http-runner-and-run-command.md)
+for the exact semantics.
 
 ## Validate a scenario
 

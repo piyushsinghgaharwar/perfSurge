@@ -1,6 +1,8 @@
 """Poor-man's mutation testing: break the source one way at a time; the suite must notice.
 
-Run:  python tools/mutation_check.py     (exit 1 if any mutant survives)
+Run:  python tools/mutation_check.py                          all mutants (exit 1 if any survives)
+      python tools/mutation_check.py engine/http report       mutants in files matching any text
+      python tools/mutation_check.py --changed-since origin/main   mutants in files changed since REF
 """
 
 from __future__ import annotations
@@ -194,7 +196,7 @@ MUTANTS: list[tuple[str, str, str]] = [
     ("src/perfsurge/engine/open_loop.py", "if max_in_flight < 1:", "if max_in_flight < 0:"),
     (
         "src/perfsurge/engine/open_loop.py",
-        "result.start_lag_us.record(_elapsed_us(scheduled, loop.time()))",
+        "result.start_lag_us.record(elapsed_us(scheduled, loop.time()))",
         "pass",
     ),
     (
@@ -205,8 +207,8 @@ MUTANTS: list[tuple[str, str, str]] = [
     ("src/perfsurge/engine/open_loop.py", "result.completed += 1\n", "pass\n"),
     (
         "src/perfsurge/engine/open_loop.py",
-        "result.latency_us.record(_elapsed_us(scheduled, loop.time()))",
-        "result.latency_us.record(_elapsed_us(start, loop.time()))",
+        "result.latency_us.record(elapsed_us(scheduled, loop.time()))",
+        "result.latency_us.record(elapsed_us(start, loop.time()))",
     ),
     (
         "src/perfsurge/engine/open_loop.py",
@@ -235,6 +237,291 @@ MUTANTS: list[tuple[str, str, str]] = [
         "tasks.create_task(iteration(scheduled))",
         "tasks.create_task(iteration(loop.time()))",
     ),
+    # http runner stage
+    ("src/perfsurge/scenario/jsonpath.py", "pos = match.end()", "pos = len(expression)"),
+    (
+        "src/perfsurge/engine/http.py",
+        'if any(ex.source == "body" for ex in step.extract.values()):',
+        "if False:",
+    ),
+    (
+        "src/perfsurge/report.py",
+        '"PASSED"\n            if report.passed',
+        '"PASSED"\n            if True',
+    ),
+    ("src/perfsurge/scenario/jsonpath.py", 'if not expression.startswith("$"):', "if False:"),
+    (
+        "src/perfsurge/scenario/jsonpath.py",
+        "_SEGMENT.match(expression, pos)",
+        "_SEGMENT.search(expression, pos)",
+    ),
+    (
+        "src/perfsurge/scenario/jsonpath.py",
+        'r"\\.([A-Za-z_][\\w-]*)|\\[(-?\\d+)\\]"',
+        'r"\\.([A-Za-z_][\\w-]*)|\\[(\\d+)\\]"',
+    ),
+    (
+        "src/perfsurge/scenario/jsonpath.py",
+        "if not isinstance(value, dict) or segment not in value:",
+        "if segment not in value:",
+    ),
+    (
+        "src/perfsurge/scenario/jsonpath.py",
+        "if not isinstance(value, list) or not -len(value) <= segment < len(value):",
+        "if not isinstance(value, list) or not 0 <= segment < len(value):",
+    ),
+    (
+        "src/perfsurge/scenario/jsonpath.py",
+        "if not isinstance(value, list) or not -len(value) <= segment < len(value):",
+        "if not isinstance(value, list) or not -len(value) <= segment <= len(value):",
+    ),
+    (
+        "src/perfsurge/scenario/jsonpath.py",
+        "if not isinstance(value, list) or not -len(value) <= segment < len(value):",
+        "if not -len(value) <= segment < len(value):",
+    ),
+    (
+        "src/perfsurge/scenario/model.py",
+        "            compile_jsonpath(self.jsonpath)\n",
+        "            pass\n",
+    ),
+    (
+        "src/perfsurge/engine/substitute.py",
+        "return value if isinstance(value, str) else json.dumps(value)",
+        "return str(value)",
+    ),
+    (
+        "src/perfsurge/engine/substitute.py",
+        'quote(_as_text(variables[m[1]]), safe="")',
+        "quote(_as_text(variables[m[1]]))",
+    ),
+    (
+        "src/perfsurge/engine/substitute.py",
+        'quote(_as_text(variables[m[1]]), safe="")',
+        "_as_text(variables[m[1]])",
+    ),
+    (
+        "src/perfsurge/engine/substitute.py",
+        "whole = _REF.fullmatch(value)",
+        "whole = _REF.match(value)",
+    ),
+    (
+        "src/perfsurge/engine/substitute.py",
+        "return variables[whole[1]] if whole else substitute_text(value, variables)",
+        "return substitute_text(value, variables)",
+    ),
+    (
+        "src/perfsurge/engine/substitute.py",
+        "substitute_text(k, variables) if isinstance(k, str) else k",
+        "k",
+    ),
+    (
+        "src/perfsurge/engine/substitute.py",
+        "return [substitute_json(v, variables) for v in value]",
+        "return value",
+    ),
+    (
+        "src/perfsurge/metrics/requests.py",
+        "return tuple(sorted(tags.items()))",
+        "return tuple(tags.items())",
+    ),
+    (
+        "src/perfsurge/metrics/requests.py",
+        "        if failed:\n            series.failed += 1\n        elif",
+        "        if failed:\n            pass\n        elif",
+    ),
+    (
+        "src/perfsurge/metrics/requests.py",
+        "        elif duration_us is not None:",
+        "        if duration_us is not None:",
+    ),
+    ("src/perfsurge/metrics/requests.py", "wanted.issubset(tags)", "wanted.issuperset(tags)"),
+    (
+        "src/perfsurge/metrics/evaluate.py",
+        "return hist.percentile(t.percentile) / 1000",
+        "return hist.percentile(t.percentile)",
+    ),
+    (
+        "src/perfsurge/metrics/evaluate.py",
+        '{"avg": hist.mean, "min": hist.min, "max": hist.max}',
+        '{"avg": hist.mean, "min": hist.max, "max": hist.max}',
+    ),
+    (
+        "src/perfsurge/metrics/evaluate.py",
+        "return _duration_ms(iterations_us, t) if iterations_us.count else None",
+        "return _duration_ms(iterations_us, t) if iterations_us.count else 0.0",
+    ),
+    (
+        "src/perfsurge/metrics/evaluate.py",
+        "            merged.merge(s.durations_us)\n",
+        "            merged = s.durations_us\n",
+    ),
+    (
+        "src/perfsurge/metrics/evaluate.py",
+        "return _duration_ms(merged, t) if merged.count else None",
+        "return _duration_ms(merged, t) if merged.count else 0.0",
+    ),
+    (
+        "src/perfsurge/metrics/evaluate.py",
+        "    if total == 0:\n        return None",
+        "    if total == 0:\n        return 0.0",
+    ),
+    (
+        "src/perfsurge/metrics/evaluate.py",
+        "return sum(s.failed for s in series) / total",
+        "return sum(s.failed for s in series)",
+    ),
+    (
+        "src/perfsurge/metrics/evaluate.py",
+        "observed is not None and t.passes(observed)",
+        "observed is None or t.passes(observed)",
+    ),
+    (
+        "src/perfsurge/scenario/threshold.py",
+        'if metric == "iteration_duration" and key_match["tags"]:',
+        "if False:",
+    ),
+    (
+        "src/perfsurge/engine/http.py",
+        "cookie_jar=aiohttp.DummyCookieJar(),",
+        "cookie_jar=aiohttp.CookieJar(unsafe=True),",
+    ),
+    ("src/perfsurge/engine/http.py", "self._metrics.failure_reasons[str(exc)] += 1", "pass"),
+    (
+        "src/perfsurge/engine/http.py",
+        "url = self._scenario.target + substitute_path(req.path, variables)",
+        "url = self._scenario.target + substitute_text(req.path, variables)",
+    ),
+    (
+        "src/perfsurge/engine/http.py",
+        "substitute_text(k, variables): substitute_text(v, variables)",
+        "k: substitute_text(v, variables)",
+    ),
+    (
+        "src/perfsurge/engine/http.py",
+        "body = substitute_json(req.json_body, variables) if req.json_body is not None else None",
+        "body = req.json_body",
+    ),
+    (
+        "src/perfsurge/engine/http.py",
+        '            raise StepFailed(step.name, "timeout") from None',
+        '            raise StepFailed(step.name, "ClientError") from None',
+    ),
+    (
+        "src/perfsurge/engine/http.py",
+        "        except TimeoutError:  # checked first",
+        "        except ZeroDivisionError:  # checked first",
+    ),
+    (
+        "src/perfsurge/engine/http.py",
+        '            self._metrics.record(tags, duration_us=None, failed=True)\n            raise StepFailed(step.name, "timeout")',
+        '            raise StepFailed(step.name, "timeout")',
+    ),
+    (
+        "src/perfsurge/engine/http.py",
+        "            self._metrics.record(tags, duration_us=None, failed=True)\n            raise StepFailed(step.name, type(exc).__name__)",
+        "            raise StepFailed(step.name, type(exc).__name__)",
+    ),
+    ("src/perfsurge/engine/http.py", "failed = resp.status >= 400", "failed = resp.status > 400"),
+    (
+        "src/perfsurge/engine/http.py",
+        '        if failed:\n            raise StepFailed(step.name, f"HTTP {resp.status}")',
+        "        if False:\n            pass",
+    ),
+    (
+        "src/perfsurge/engine/http.py",
+        "value = resp.headers.get(ex.name)",
+        "value = resp.cookies.get(ex.name)",
+    ),
+    (
+        "src/perfsurge/engine/http.py",
+        "value = morsel.value if morsel is not None else None",
+        "value = morsel",
+    ),
+    (
+        "src/perfsurge/engine/http.py",
+        "        if value is None:\n            raise StepFailed",
+        "        if False:\n            raise StepFailed",
+    ),
+    (
+        "src/perfsurge/engine/http.py",
+        "variables: dict[str, Any] = dict(self._scenario.variables)",
+        'variables: dict[str, Any] = self._vars if hasattr(self, "_vars") else (self.__dict__.setdefault("_vars", dict(self._scenario.variables)))',
+    ),
+    (
+        "src/perfsurge/engine/closed_loop.py",
+        "if vus < 1 or iterations < 1:",
+        "if vus < 0 or iterations < 0:",
+    ),
+    ("src/perfsurge/engine/closed_loop.py", "for _ in range(iterations):", "for _ in range(1):"),
+    (
+        "src/perfsurge/engine/closed_loop.py",
+        "        for _ in range(vus):\n",
+        "        for _ in range(1):\n",
+    ),
+    ("src/perfsurge/engine/closed_loop.py", "began = loop.time()", "began = 0.0"),
+    (
+        "src/perfsurge/engine/closed_loop.py",
+        "                result.failed += 1",
+        "                pass",
+    ),
+    (
+        "src/perfsurge/engine/run.py",
+        "return self.valid_measurement and all(o.passed for o in self.outcomes)",
+        "return all(o.passed for o in self.outcomes)",
+    ),
+    (
+        "src/perfsurge/engine/run.py",
+        "        if not self.outcomes:\n            return True",
+        "        if not self.outcomes:\n            return False",
+    ),
+    ("src/perfsurge/engine/run.py", "return self.iterations.dropped == 0", "return True"),
+    ("src/perfsurge/engine/run.py", "if executor not in SUPPORTED_EXECUTORS:", "if False:"),
+    ("src/perfsurge/engine/run.py", "start_rate = workload.rate", "start_rate = 0.0"),
+    (
+        "src/perfsurge/engine/run.py",
+        "stages = [RateStage(parse_duration_ms(workload.duration) / 1000, workload.rate)]",
+        "stages = [RateStage(parse_duration_ms(workload.duration) / 100, workload.rate)]",
+    ),
+    (
+        "src/perfsurge/engine/run.py",
+        "RateStage(s.duration_ms / 1000, s.target)",
+        "RateStage(s.duration_ms / 500, s.target)",
+    ),
+    (
+        "src/perfsurge/engine/run.py",
+        'return self.scenario.workload.resolved_executor != "per-vu-iterations"',
+        "return True",
+    ),
+    (
+        "src/perfsurge/report.py",
+        "f\"  latency ({'from schedule' if report.open_model else 'from actual start'})  \"",
+        "f\"  latency ({'from schedule'})  \"",
+    ),
+    (
+        "src/perfsurge/report.py",
+        "if it.start_lag_us.count and it.start_lag_us.percentile(99) > START_LAG_BUDGET_US:",
+        "if False:",
+    ),
+    ("src/perfsurge/report.py", "    if it.dropped:\n", "    if False:\n"),
+    ("src/perfsurge/report.py", "if not report.open_model and report.outcomes:", "if False:"),
+    (
+        "src/perfsurge/report.py",
+        "f\"  {'pass' if o.passed else 'FAIL'}  {key}",
+        "f\"  {'pass'}  {key}",
+    ),
+    ("src/perfsurge/cli.py", "return 0 if report.passed else 3", "return 0"),
+    (
+        "src/perfsurge/cli.py",
+        '    except UnsupportedExecutor as exc:\n        print(f"perfsurge: {exc}", file=sys.stderr)\n        return 2',
+        '    except UnsupportedExecutor as exc:\n        print(f"perfsurge: {exc}", file=sys.stderr)\n        return 3',
+    ),
+    ("src/perfsurge/cli.py", "    if max_in_flight < 1:", "    if max_in_flight < 0:"),
+    (
+        "src/perfsurge/cli.py",
+        "report = asyncio.run(run_scenario(scenario, max_in_flight=max_in_flight))",
+        "report = asyncio.run(run_scenario(scenario))",
+    ),
     ("src/perfsurge/cli.py", "(OSError, UnicodeDecodeError)", "OSError"),
     ("src/perfsurge/cli.py", "return 1\n    print", "return 0\n    print"),
     ("src/perfsurge/cli.py", "return 2", "return 1"),
@@ -253,8 +540,20 @@ def main() -> int:
     if baseline.returncode != 0:
         print("baseline test run failed; fix the suite before mutation testing")
         return 2
+    args = sys.argv[1:]
+    if args[:1] == ["--changed-since"]:
+        changed = subprocess.run(
+            ["git", "diff", "--name-only", f"{args[1]}...HEAD"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.split()
+        selected = [m for m in MUTANTS if m[0] in changed]
+    else:
+        selected = [m for m in MUTANTS if not args or any(a in m[0] for a in args)]
     survivors = 0
-    for rel, old, new in MUTANTS:
+    for rel, old, new in selected:
         path = ROOT / rel
         original = path.read_text()
         if original.count(old) != 1:
@@ -278,7 +577,7 @@ def main() -> int:
         survivors += not killed
         status = "killed  " if killed else "SURVIVED"
         print(f"{status} {took:5.1f}s {rel}: {old!r} -> {new!r}", flush=True)
-    print(f"\n{len(MUTANTS) - survivors}/{len(MUTANTS)} mutants killed")
+    print(f"\n{len(selected) - survivors}/{len(selected)} mutants killed")
     return 1 if survivors else 0
 
 
