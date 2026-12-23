@@ -15,6 +15,7 @@ from pydantic import (
 )
 
 from perfsurge.scenario.duration import parse_duration_ms
+from perfsurge.scenario.jsonpath import compile_jsonpath
 from perfsurge.scenario.threshold import Threshold, parse_threshold
 
 Executor = Literal[
@@ -123,8 +124,9 @@ class Extractor(_Model):
     @model_validator(mode="after")
     def _check(self) -> Self:
         if self.source == "body":
-            if not self.jsonpath or not self.jsonpath.startswith("$"):
-                raise ValueError("`from: body` requires `jsonpath` starting with `$`")
+            if not self.jsonpath:
+                raise ValueError("`from: body` requires `jsonpath`")
+            compile_jsonpath(self.jsonpath)
             if self.name is not None:
                 raise ValueError("`name` does not apply to `from: body`")
         else:

@@ -203,7 +203,9 @@ def test_all_problems_reported_not_just_first() -> None:
     ("extractor", "fragment"),
     [
         ({"from": "body"}, "requires `jsonpath`"),
-        ({"from": "body", "jsonpath": "access_token"}, "starting with `$`"),
+        ({"from": "body", "jsonpath": "access_token"}, "must start with `$`"),
+        ({"from": "body", "jsonpath": "$..id"}, "unsupported jsonpath"),
+        ({"from": "body", "jsonpath": "$.items[*]"}, "unsupported jsonpath"),
         ({"from": "body", "jsonpath": "$.a", "name": "x"}, "`name` does not apply"),
         ({"from": "header"}, "requires `name`"),
         ({"from": "cookie", "jsonpath": "$.a", "name": "s"}, "`jsonpath` does not apply"),
