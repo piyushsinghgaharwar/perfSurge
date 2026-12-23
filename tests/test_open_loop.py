@@ -5,8 +5,8 @@ from collections.abc import Awaitable, Callable
 
 import pytest
 
-from perfsurge.engine import OpenLoopResult, RateStage, arrival_times, run_open_loop
-from perfsurge.engine.open_loop import _elapsed_us
+from perfsurge.engine import IterationResult, RateStage, arrival_times, run_open_loop
+from perfsurge.engine.open_loop import elapsed_us
 from virtual_time import run_virtual
 
 MS = 1_000  # microseconds per millisecond
@@ -26,7 +26,7 @@ def sleeper(seconds: float) -> Work:
     return work
 
 
-def run(due: list[float], work: Work, max_in_flight: int = 1000) -> OpenLoopResult:
+def run(due: list[float], work: Work, max_in_flight: int = 1000) -> IterationResult:
     result, _ = run_virtual(run_open_loop(due, work, max_in_flight=max_in_flight))
     return result
 
@@ -40,7 +40,7 @@ def test_healthy_system_latency_is_the_service_time() -> None:
 
 def test_iterations_overlap_instead_of_waiting_for_each_other() -> None:
     # Open model: 10 arrivals 0.1s apart, each taking 1s. A closed loop would need 10s.
-    async def body() -> tuple[OpenLoopResult, float]:
+    async def body() -> tuple[IterationResult, float]:
         r = await run_open_loop(every(0.1, 10), sleeper(1.0), max_in_flight=100)
         return r, asyncio.get_running_loop().time()
 
@@ -53,7 +53,7 @@ def test_iterations_overlap_instead_of_waiting_for_each_other() -> None:
 def test_generator_stall_is_charged_to_latency_not_hidden() -> None:
     # The heart of ADR-0003. The generator's loop is blocked from t=0.25 to t=0.55, so arrivals
     # due at 0.3, 0.4 and 0.5 start late, at 0.55. Their latency must include that wait.
-    async def body() -> OpenLoopResult:
+    async def body() -> IterationResult:
         loop = asyncio.get_running_loop()
         loop.call_at(0.25, loop.stall, 0.3)
         return await run_open_loop(every(0.1, 8), sleeper(0.01), max_in_flight=100)
@@ -172,10 +172,10 @@ def test_max_in_flight_must_be_positive(bad: int) -> None:
 
 
 def test_elapsed_us_rounds_and_clamps_early_timer_wakeups() -> None:
-    assert _elapsed_us(1.0, 1.0015) == 1500
-    assert _elapsed_us(1.0, 1.0000004) == 0
-    assert _elapsed_us(1.0, 1.0000006) == 1
-    assert _elapsed_us(1.0, 0.985) == 0  # a timer fired one Windows tick early
+    assert elapsed_us(1.0, 1.0015) == 1500
+    assert elapsed_us(1.0, 1.0000004) == 0
+    assert elapsed_us(1.0, 1.0000006) == 1
+    assert elapsed_us(1.0, 0.985) == 0  # a timer fired one Windows tick early
 
 
 def test_real_event_loop_smoke() -> None:

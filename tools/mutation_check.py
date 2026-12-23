@@ -194,7 +194,7 @@ MUTANTS: list[tuple[str, str, str]] = [
     ("src/perfsurge/engine/open_loop.py", "if max_in_flight < 1:", "if max_in_flight < 0:"),
     (
         "src/perfsurge/engine/open_loop.py",
-        "result.start_lag_us.record(_elapsed_us(scheduled, loop.time()))",
+        "result.start_lag_us.record(elapsed_us(scheduled, loop.time()))",
         "pass",
     ),
     (
@@ -205,8 +205,8 @@ MUTANTS: list[tuple[str, str, str]] = [
     ("src/perfsurge/engine/open_loop.py", "result.completed += 1\n", "pass\n"),
     (
         "src/perfsurge/engine/open_loop.py",
-        "result.latency_us.record(_elapsed_us(scheduled, loop.time()))",
-        "result.latency_us.record(_elapsed_us(start, loop.time()))",
+        "result.latency_us.record(elapsed_us(scheduled, loop.time()))",
+        "result.latency_us.record(elapsed_us(start, loop.time()))",
     ),
     (
         "src/perfsurge/engine/open_loop.py",
