@@ -64,6 +64,8 @@ def parse_threshold(key: str, expression: str) -> Threshold:
     if metric not in METRICS:
         raise ValueError(f"unknown metric {metric!r}: expected one of {', '.join(sorted(METRICS))}")
     unit = METRICS[metric]
+    if metric == "iteration_duration" and key_match["tags"]:
+        raise ValueError("iteration_duration has no tags; use http_req_duration{...} per step")
 
     tags: list[tuple[str, str]] = []
     if key_match["tags"]:
