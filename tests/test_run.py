@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from pathlib import Path
 
 import pytest
@@ -91,7 +92,7 @@ def test_unsupported_executor_is_refused_before_any_request(demo: str) -> None:
 def test_summary_mentions_what_a_reader_needs(demo: str) -> None:
     CHAOS.error_rate = 1.0
     text = format_summary(run(smoke_text(demo)))
-    assert "checkout-smoke · per-vu-iterations" in text
+    assert re.search(r"^checkout-smoke · per-vu-iterations · \d+\.\d\ds$", text, re.M)
     assert "completed 0  failed 3  dropped 0" in text
     assert "latency (from actual start)  no samples" in text
     assert "3  login: HTTP 503" in text

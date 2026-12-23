@@ -39,7 +39,7 @@ def format_summary(report: RunReport) -> str:
     it = report.iterations
     s = report.scenario
     lines = [
-        f"{s.name} · {s.workload.resolved_executor} · {report.elapsed_s:.1f}s",
+        f"{s.name} · {s.workload.resolved_executor} · {report.elapsed_s:.2f}s",
         "",
         f"iterations  completed {it.completed}  failed {it.failed}  dropped {it.dropped}",
         f"  latency ({'from schedule' if report.open_model else 'from actual start'})  "
