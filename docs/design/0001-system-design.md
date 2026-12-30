@@ -66,6 +66,9 @@ UI (React)  ──REST/WS──▶  Controller (FastAPI)  ◀──gRPC stream�
 - `perfsurge.engine.run_open_loop` runs work on that schedule, drops (never queues) at the
   in-flight cap, and records latency and start lag from the scheduled time
   ([ADR-0008](../adr/0008-open-loop-dispatcher.md)).
+- `perfsurge.engine.run_scenario` runs one scenario in-process: HTTP journey (aiohttp),
+  executor, threshold evaluation; `perfsurge run` prints the summary and sets the exit code
+  ([ADR-0009](../adr/0009-http-runner-and-run-command.md)).
 - **Protocols** behind a `Protocol` interface: HTTP/1.1 (aiohttp) first, then HTTP/2, WebSocket, gRPC.
 
 ### 5.2 Scenario model

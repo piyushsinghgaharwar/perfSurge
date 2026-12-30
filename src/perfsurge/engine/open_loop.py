@@ -25,7 +25,7 @@ from perfsurge.metrics import LatencyHistogram
 
 
 @dataclass
-class OpenLoopResult:
+class IterationResult:
     latency_us: LatencyHistogram = field(default_factory=LatencyHistogram)
     start_lag_us: LatencyHistogram = field(default_factory=LatencyHistogram)
     completed: int = 0
@@ -33,7 +33,7 @@ class OpenLoopResult:
     dropped: int = 0
 
 
-def _elapsed_us(start: float, end: float) -> int:
+def elapsed_us(start: float, end: float) -> int:
     # Event-loop timers may fire up to one clock tick early (about 15 ms on Windows), so a
     # tiny negative elapsed time is real and means "on time".
     return max(0, round((end - start) * 1_000_000))
@@ -44,7 +44,7 @@ async def run_open_loop(
     work: Callable[[], Awaitable[object]],
     *,
     max_in_flight: int,
-) -> OpenLoopResult:
+) -> IterationResult:
     """Run `work` once per due time (seconds from now, non-decreasing); wait for all to finish.
 
     Exceptions from `work` count as failures; cancellation propagates and cancels in-flight work.
@@ -52,19 +52,19 @@ async def run_open_loop(
     if max_in_flight < 1:
         raise ValueError(f"max_in_flight must be >= 1, got {max_in_flight}")
     loop = asyncio.get_running_loop()
-    result = OpenLoopResult()
+    result = IterationResult()
     in_flight = 0
 
     async def iteration(scheduled: float) -> None:
         nonlocal in_flight
-        result.start_lag_us.record(_elapsed_us(scheduled, loop.time()))
+        result.start_lag_us.record(elapsed_us(scheduled, loop.time()))
         try:
             await work()
         except Exception:
             result.failed += 1
         else:
             result.completed += 1
-            result.latency_us.record(_elapsed_us(scheduled, loop.time()))
+            result.latency_us.record(elapsed_us(scheduled, loop.time()))
         finally:
             in_flight -= 1
 

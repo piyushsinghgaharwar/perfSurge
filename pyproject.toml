@@ -21,7 +21,7 @@ classifiers = [
   "Programming Language :: Python :: 3.13",
   "Topic :: Software Development :: Testing :: Traffic Generation",
 ]
-dependencies = ["pydantic>=2.7", "pyyaml>=6"]
+dependencies = ["pydantic>=2.7", "pyyaml>=6", "aiohttp>=3.10"]
 
 [project.optional-dependencies]
 # The demo target is a deliberately imperfect service used to exercise perfSurge.
@@ -66,3 +66,7 @@ files = ["src"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["perfsurge", "examples"]
+
+[tool.ruff.lint.per-file-ignores]
+# The mutant table is data: exact source snippets, which often exceed the line length.
+"tools/mutation_check.py" = ["E501"]
