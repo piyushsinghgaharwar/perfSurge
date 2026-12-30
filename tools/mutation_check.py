@@ -523,8 +523,16 @@ MUTANTS: list[tuple[str, str, str]] = [
         "report = asyncio.run(run_scenario(scenario))",
     ),
     ("src/perfsurge/cli.py", "(OSError, UnicodeDecodeError)", "OSError"),
-    ("src/perfsurge/cli.py", "return 1\n    print", "return 0\n    print"),
-    ("src/perfsurge/cli.py", "return 2", "return 1"),
+    (
+        "src/perfsurge/cli.py",
+        "file=sys.stderr)\n        return 1",
+        "file=sys.stderr)\n        return 0",
+    ),
+    (
+        "src/perfsurge/cli.py",
+        'cannot read {path}: {reason}", file=sys.stderr)\n        return 2',
+        'cannot read {path}: {reason}", file=sys.stderr)\n        return 1',
+    ),
 ]
 
 
@@ -534,12 +542,6 @@ TIMEOUT_S = 120  # a mutant that makes the suite hang has been detected, just sl
 
 
 def main() -> int:
-    # A mutant only counts as killed if pytest reports *test failures* (exit 1). Any other
-    # non-zero code (collection error, missing dependency...) means the harness is broken.
-    baseline = subprocess.run(PYTEST, cwd=ROOT, env=ENV, capture_output=True)
-    if baseline.returncode != 0:
-        print("baseline test run failed; fix the suite before mutation testing")
-        return 2
     args = sys.argv[1:]
     if args[:1] == ["--changed-since"]:
         changed = subprocess.run(
@@ -552,13 +554,23 @@ def main() -> int:
         selected = [m for m in MUTANTS if m[0] in changed]
     else:
         selected = [m for m in MUTANTS if not args or any(a in m[0] for a in args)]
+    # Check every pattern first: a stale pattern should fail in a second, all listed at once,
+    # not after minutes of mutating whatever came before it.
+    bad = [(rel, old) for rel, old, _ in selected if (ROOT / rel).read_text().count(old) != 1]
+    for rel, old in bad:
+        print(f"BAD MUTANT (pattern not unique/found): {rel}: {old!r}")
+    if bad:
+        return 2
+    # A mutant only counts as killed if pytest reports *test failures* (exit 1). Any other
+    # non-zero code (collection error, missing dependency...) means the harness is broken.
+    baseline = subprocess.run(PYTEST, cwd=ROOT, env=ENV, capture_output=True)
+    if baseline.returncode != 0:
+        print("baseline test run failed; fix the suite before mutation testing")
+        return 2
     survivors = 0
     for rel, old, new in selected:
         path = ROOT / rel
         original = path.read_text()
-        if original.count(old) != 1:
-            print(f"BAD MUTANT (pattern not unique/found): {rel}: {old!r}")
-            return 2
         path.write_text(original.replace(old, new))
         began = time.monotonic()
         try:
