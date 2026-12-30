@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -179,6 +180,61 @@ MUTANTS: list[tuple[str, str, str]] = [
         "pass",
     ),
     ("src/perfsurge/scenario/model.py", '_reject_reference(v, "extractor names")', "pass"),
+    # open-loop dispatcher
+    (
+        "src/perfsurge/engine/open_loop.py",
+        "return max(0, round((end - start) * 1_000_000))",
+        "return round((end - start) * 1_000_000)",
+    ),
+    (
+        "src/perfsurge/engine/open_loop.py",
+        "return max(0, round((end - start) * 1_000_000))",
+        "return max(0, int((end - start) * 1_000_000))",
+    ),
+    ("src/perfsurge/engine/open_loop.py", "if max_in_flight < 1:", "if max_in_flight < 0:"),
+    (
+        "src/perfsurge/engine/open_loop.py",
+        "result.start_lag_us.record(_elapsed_us(scheduled, loop.time()))",
+        "pass",
+    ),
+    (
+        "src/perfsurge/engine/open_loop.py",
+        "except Exception:\n            result.failed += 1",
+        "except Exception:\n            pass",
+    ),
+    ("src/perfsurge/engine/open_loop.py", "result.completed += 1\n", "pass\n"),
+    (
+        "src/perfsurge/engine/open_loop.py",
+        "result.latency_us.record(_elapsed_us(scheduled, loop.time()))",
+        "result.latency_us.record(_elapsed_us(start, loop.time()))",
+    ),
+    (
+        "src/perfsurge/engine/open_loop.py",
+        "        finally:\n            in_flight -= 1",
+        "        finally:\n            pass",
+    ),
+    (
+        "src/perfsurge/engine/open_loop.py",
+        "scheduled = start + due",
+        "scheduled = loop.time() + due",
+    ),
+    (
+        "src/perfsurge/engine/open_loop.py",
+        "if delay > 0:\n                await asyncio.sleep(delay)",
+        "if False:\n                pass",
+    ),
+    (
+        "src/perfsurge/engine/open_loop.py",
+        "if in_flight >= max_in_flight:",
+        "if in_flight > max_in_flight:",
+    ),
+    ("src/perfsurge/engine/open_loop.py", "result.dropped += 1", "pass"),
+    ("src/perfsurge/engine/open_loop.py", "            in_flight += 1\n", "            pass\n"),
+    (
+        "src/perfsurge/engine/open_loop.py",
+        "tasks.create_task(iteration(scheduled))",
+        "tasks.create_task(iteration(loop.time()))",
+    ),
     ("src/perfsurge/cli.py", "(OSError, UnicodeDecodeError)", "OSError"),
     ("src/perfsurge/cli.py", "return 1\n    print", "return 0\n    print"),
     ("src/perfsurge/cli.py", "return 2", "return 1"),
@@ -187,6 +243,7 @@ MUTANTS: list[tuple[str, str, str]] = [
 
 PYTEST = [sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider"]
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}  # no stale .pyc between same-second rewrites
+TIMEOUT_S = 120  # a mutant that makes the suite hang has been detected, just slowly
 
 
 def main() -> int:
@@ -204,16 +261,23 @@ def main() -> int:
             print(f"BAD MUTANT (pattern not unique/found): {rel}: {old!r}")
             return 2
         path.write_text(original.replace(old, new))
+        began = time.monotonic()
         try:
-            result = subprocess.run(PYTEST, cwd=ROOT, env=ENV, capture_output=True)
+            code = subprocess.run(
+                PYTEST, cwd=ROOT, env=ENV, capture_output=True, timeout=TIMEOUT_S
+            ).returncode
+        except subprocess.TimeoutExpired:
+            code = 1  # hung: the suite noticed, by never passing
         finally:
             path.write_text(original)
-        if result.returncode not in (0, 1):
-            print(f"HARNESS ERROR (pytest exit {result.returncode}): {rel}: {old!r}")
+        took = time.monotonic() - began
+        if code not in (0, 1):
+            print(f"HARNESS ERROR (pytest exit {code}): {rel}: {old!r}")
             return 2
-        killed = result.returncode == 1
+        killed = code == 1
         survivors += not killed
-        print(f"{'killed  ' if killed else 'SURVIVED'} {rel}: {old!r} -> {new!r}")
+        status = "killed  " if killed else "SURVIVED"
+        print(f"{status} {took:5.1f}s {rel}: {old!r} -> {new!r}", flush=True)
     print(f"\n{len(MUTANTS) - survivors}/{len(MUTANTS)} mutants killed")
     return 1 if survivors else 0
 
